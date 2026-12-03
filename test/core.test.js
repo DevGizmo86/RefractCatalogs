@@ -95,7 +95,7 @@ test('TMDB verifica la corrispondenza e restituisce il logo italiano e lo sfondo
     assert.equal(request.pathname, '/3/tv/1396');
     assert.equal(request.searchParams.get('language'), 'it-IT');
     assert.equal(request.searchParams.get('append_to_response'), 'external_ids,images');
-    assert.equal(request.searchParams.get('include_image_language'), 'it,null');
+    assert.equal(request.searchParams.get('include_image_language'), 'it,null,en');
     return {
       external_ids: { imdb_id: 'tt0903747' },
       backdrop_path: '/details-background.jpg',
@@ -120,6 +120,28 @@ test('TMDB verifica la corrispondenza e restituisce il logo italiano e lo sfondo
   assert.equal(preview.background, value.background);
   assert.equal(Object.hasOwn(preview, 'landscapePoster'), false);
   assert.equal(preview.logo, value.logo);
+});
+test('TMDB usa il logo inglese di Nightmare Before Christmas dopo quello senza lingua', async () => {
+  const item = { title: 'The Nightmare Before Christmas', year: 1993 };
+  const englishLogo = { iso_639_1: 'en', file_path: '/4MNLaogO8K93BPKF4Wv9ZMgJrUh.png' };
+  const neutralLogo = { iso_639_1: null, file_path: '/neutral.png' };
+  const scenarios = [
+    { logos: [englishLogo], expected: englishLogo },
+    { logos: [englishLogo, neutralLogo], expected: neutralLogo },
+    { logos: [{ iso_639_1: 'fr', file_path: '/french.png' }], expected: null }
+  ];
+  for (const { logos, expected } of scenarios) {
+    const resolver = createResolver({ tmdbKey: 'test', getJson: async url => {
+      if (new URL(url).pathname === '/3/search/multi') {
+        return { results: [{ id: 9479, media_type: 'movie', title: 'Nightmare Before Christmas', original_title: item.title, release_date: '1993-10-09' }] };
+      }
+      return { external_ids: { imdb_id: 'tt0107688' }, images: { logos } };
+    } });
+    const value = await resolver.resolve(item);
+    assert.equal(value.id, 'tt0107688');
+    assert.equal(value.name, 'Nightmare Before Christmas');
+    assert.equal(value.logo, expected ? `https://image.tmdb.org/t/p/w500${expected.file_path}` : undefined);
+  }
 });
 test('IMDb distingue film e serie, ignorando persone ed episodi', async () => {
   const resolver = createResolver({ tmdbKey: '', getJson: async () => ({ d: [
