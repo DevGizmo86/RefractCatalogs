@@ -12,7 +12,7 @@ test('server: configurazione, riapertura, manifest catalog-only e catalogo', asy
   const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   t.after(() => server.close());
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const configResponse = await fetch(`${origin}/api/configure`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tmdbKey: key, lists: [{ url: 'https://getrefract.app/list/first-abc', mode: 'movie' }, { url: 'https://getrefract.app/list/second-abc', mode: 'both', name: '</script><img src=x onerror=alert(1)>' }] }) });
+  const configResponse = await fetch(`${origin}/api/configure`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tmdbKey: key, lists: [{ url: 'https://getrefract.app/list/first-abc' }, { url: 'https://getrefract.app/list/second-abc', name: '</script><img src=x onerror=alert(1)>' }] }) });
   assert.equal(configResponse.status, 200);
   const result = await configResponse.json();
   const token = result.manifestPath.split('/')[1];
@@ -21,13 +21,23 @@ test('server: configurazione, riapertura, manifest catalog-only e catalogo', asy
   assert.equal(manifestResponse.headers.get('access-control-allow-origin'), '*');
   assert.deepEqual(manifest.resources, ['catalog']);
   assert.equal(manifest.idPrefixes, undefined);
-  assert.equal(manifest.catalogs.length, 3); assert.equal(manifest.catalogs[0].name, 'first-abc');
+  assert.equal(manifest.catalogs.length, 4);
+  assert.deepEqual(manifest.catalogs.slice(0, 2).map(({ id, type, name }) => [id, type, name]), [
+    ['refract-first-abc', 'movie', 'first-abc'], ['refract-first-abc', 'series', 'first-abc']
+  ]);
   const html = await (await fetch(origin + result.configurePath)).text();
   assert.ok(html.includes('\\u003c/script>')); assert.ok(!html.includes('<img src=x'));
   const catalog = await (await fetch(`${origin}/${token}/catalog/movie/refract-first-abc/skip=0.json`)).json();
   assert.equal(catalog.metas[0].id, 'tt1234567');
   assert.equal(usedKey, key);
   assert.ok(!JSON.stringify(catalog).includes(key));
+  const emptySeries = await (await fetch(`${origin}/${token}/catalog/series/refract-first-abc.json`)).json();
+  assert.deepEqual(emptySeries.metas, []);
+  const legacyToken = Buffer.from(JSON.stringify({ v: 1, lists: [{ url: 'https://getrefract.app/list/first-abc', mode: 'series' }] })).toString('base64url');
+  const legacyManifest = await (await fetch(`${origin}/${legacyToken}/manifest.json`)).json();
+  assert.deepEqual(legacyManifest.catalogs, manifest.catalogs.slice(0, 2));
+  const legacyMovie = await (await fetch(`${origin}/${legacyToken}/catalog/movie/refract-first-abc.json`)).json();
+  assert.equal(legacyMovie.metas[0].id, 'tt1234567');
   const badKey = await fetch(`${origin}/api/configure`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tmdbKey: 'bad', lists: [{ url: 'https://getrefract.app/list/first-abc' }] }) });
   assert.equal(badKey.status, 400);
   assert.ok(!(await badKey.text()).includes('bad'));

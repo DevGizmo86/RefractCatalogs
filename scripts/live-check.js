@@ -13,9 +13,9 @@ async function main() {
   const breakingBad = await resolver.resolve({ title: 'Breaking Bad', year: 2008 });
   assert.equal(breakingBad.id, 'tt0903747'); assert.equal(breakingBad.type, 'series');
   const catalogs = createCatalogService(refract, resolver);
-  const config = normalizeConfig({ lists: [{ url: horrorUrl, mode: 'both' }, { url: topUrl, mode: 'movie' }] });
+  const config = normalizeConfig({ lists: [{ url: horrorUrl }, { url: topUrl }] });
   const manifest = await catalogs.manifest(config, 'http://localhost:7000');
-  assert.equal(manifest.catalogs.length, 3);
+  assert.equal(manifest.catalogs.length, 4);
   const horrorPage = await catalogs.page(config, 'movie', `refract-${horror.slug}`);
   console.log('Spooktober:', horrorPage.metas.map(meta => `${meta.name}: ${meta.id}`).join(', '));
   assert.ok(horrorPage.metas.some(meta => meta.id === 'tt1457767'));
