@@ -39,6 +39,7 @@ test('miniature: immagini orizzontali senza contaminare cataloghi verticali o al
   const config = normalizeConfig({ lists: [{ url, posterShapes: { movie: 'landscape', series: 'poster' } }, { url: secondUrl }] });
   const movies = await service.page(config, 'movie', 'refract-mixed-abc');
   assert.equal(movies.metas[0].poster, 'horizontal.jpg'); assert.equal(movies.metas[0].posterShape, 'landscape');
+  assert.equal(movies.metas[0].landscapePoster, 'horizontal.jpg');
   const series = await service.page(config, 'series', 'refract-mixed-abc');
   assert.equal(series.metas[0].poster, 'vertical.jpg'); assert.equal(series.metas[0].posterShape, 'poster');
   const vertical = await service.page(normalizeConfig({ lists: [{ url, mode: 'both' }] }), 'movie', 'refract-mixed-abc');
@@ -84,11 +85,39 @@ test('resolver risolve film e serie senza chiave e mantiene gli ID IMDb', async 
   assert.equal((await resolver.resolve({ title: 'Breaking Bad', year: 2008 })).type, 'series');
   assert.equal((await resolver.resolve({ title: 'The Conjuring', year: 2013 })).id, 'tt1457767');
 });
-test('TMDB usa la locandina per risolvere titoli tradotti e converte in IMDb', async () => {
-  const resolver = createResolver({ tmdbKey: 'test', getJson: async path => path.includes('/search/multi') ? { results: [{ id: 1396, media_type: 'tv', name: 'Titolo localizzato', original_name: 'Original title', first_air_date: '2008-01-01', poster_path: '/poster.jpg', backdrop_path: '/background.jpg' }] } : { imdb_id: 'tt0903747' } });
-  const value = await resolver.resolve({ title: 'Altro titolo', year: 2008, poster: 'https://image.tmdb.org/t/p/w500/poster.jpg' });
+test('TMDB verifica la corrispondenza e restituisce il logo italiano e lo sfondo', async () => {
+  const resolver = createResolver({ tmdbKey: 'test', getJson: async url => {
+    const request = new URL(url);
+    if (request.pathname.endsWith('/search/multi')) {
+      return { results: [{ id: 1396, media_type: 'tv', name: 'Titolo localizzato', original_name: 'Original title', first_air_date: '2008-01-01', poster_path: '/poster.jpg', backdrop_path: '/background.jpg' }] };
+    }
+    assert.equal(request.pathname, '/3/tv/1396');
+    assert.equal(request.searchParams.get('language'), 'it-IT');
+    assert.equal(request.searchParams.get('append_to_response'), 'external_ids,images');
+    assert.equal(request.searchParams.get('include_image_language'), 'it,null');
+    return {
+      external_ids: { imdb_id: 'tt0903747' },
+      backdrop_path: '/details-background.jpg',
+      images: { logos: [
+        { iso_639_1: 'en', file_path: '/english.png' },
+        { iso_639_1: null, file_path: '/neutral.png' },
+        { iso_639_1: 'it', file_path: '/italian.png' }
+      ] }
+    };
+  } });
+  const item = { title: 'Altro titolo', year: 2008, poster: 'https://image.tmdb.org/t/p/w500/poster.jpg' };
+  const value = await resolver.resolve(item);
   assert.equal(value.id, 'tt0903747'); assert.equal(value.type, 'series');
-  assert.equal(value.background, 'https://image.tmdb.org/t/p/w780/background.jpg');
+  assert.equal(value.name, 'Titolo localizzato');
+  assert.equal(value.background, 'https://image.tmdb.org/t/p/w780/details-background.jpg');
+  assert.equal(value.logo, 'https://image.tmdb.org/t/p/w500/italian.png');
+  const catalogs = createCatalogService({ getList: async () => ({ slug: 'mixed-abc', count: 1, items: [item] }) }, resolver);
+  const config = normalizeConfig({ lists: [{ url, posterShapes: { series: 'landscape' } }] });
+  const { metas: [preview] } = await catalogs.page(config, 'series', 'refract-mixed-abc');
+  assert.equal(preview.posterShape, 'landscape');
+  assert.equal(preview.poster, value.background);
+  assert.equal(preview.landscapePoster, value.background);
+  assert.equal(preview.logo, value.logo);
 });
 test('IMDb distingue film e serie, ignorando persone ed episodi', async () => {
   const resolver = createResolver({ tmdbKey: '', getJson: async () => ({ d: [
@@ -166,19 +195,25 @@ test('chiave personale ha priorità, cache isolate e fallback con chiave rifiuta
     const key = parsed.searchParams.get('api_key');
     calls.push(key);
     if (key === 'invalid') throw new Error('Unauthorized');
-    if (path.includes('/search/multi')) return { results: [{ id: 1, media_type: 'movie', title: `Film ${key}`, original_title: 'Film', release_date: '2000-01-01' }] };
-    if (path.includes('/external_ids')) return { imdb_id: 'tt123' };
-    return { d: [{ id: 'tt123', qid: 'movie', l: 'Film fallback', y: 2000, i: { imageUrl: 'https://example.com/poster.jpg' } }] };
+    if (path.includes('/search/multi')) return { results: [{ id: 1, media_type: 'movie', title: `Film ${key}`, original_title: 'Film', release_date: '2000-01-01', poster_path: key === 'personal' ? '/italian.jpg' : null }] };
+    if (parsed.pathname === '/3/movie/1') return { external_ids: { imdb_id: 'tt123' } };
+    return { d: [{ id: 'tt123', qid: 'movie', l: 'Film', y: 2000, i: { imageUrl: 'https://example.com/imdb.jpg' } }] };
   } });
-  const item = { title: 'Film', year: 2000, poster: 'https://example.com/poster.jpg' };
-  assert.equal((await resolver.resolve(item)).name, 'Film server');
-  assert.equal((await resolver.resolve(item, { tmdbKey: 'personal' })).name, 'Film personal');
+  const item = { title: 'Film', year: 2000, poster: 'https://example.com/refract.jpg' };
+  const server = await resolver.resolve(item);
+  assert.equal(server.name, 'Film server');
+  assert.equal(server.poster, item.poster);
+  const personal = await resolver.resolve(item, { tmdbKey: 'personal' });
+  assert.equal(personal.name, 'Film personal');
+  assert.equal(personal.poster, 'https://image.tmdb.org/t/p/w500/italian.jpg');
   assert.equal((await resolver.resolve(item, { tmdbKey: 'second' })).name, 'Film second');
   const before = calls.length;
   assert.equal((await resolver.resolve(item, { tmdbKey: 'personal' })).name, 'Film personal');
   assert.equal((await resolver.resolve(item, { tmdbKey: '' })).name, 'Film server');
   assert.equal(calls.length, before);
-  assert.equal((await resolver.resolve(item, { tmdbKey: 'invalid' })).name, 'Film fallback');
+  const fallback = await resolver.resolve(item, { tmdbKey: 'invalid' });
+  assert.equal(fallback.name, 'Film');
+  assert.equal(fallback.poster, item.poster);
   assert.deepEqual(calls, ['server', 'server', 'personal', 'personal', 'second', 'second', 'invalid', null]);
 });
 

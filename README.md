@@ -1,6 +1,6 @@
 # RefractCatalogs
 
-Addon **Stremio / Nuvio** che trasforma le liste pubbliche di [Refract](https://getrefract.app/) in cataloghi di film e serie TV. Versione **0.2.6**.
+Addon **Stremio / Nuvio** che trasforma le liste pubbliche di [Refract](https://getrefract.app/) in cataloghi di film e serie TV. Versione **0.2.7**.
 
 ## Configurazione
 
@@ -12,7 +12,7 @@ Addon **Stremio / Nuvio** che trasforma le liste pubbliche di [Refract](https://
 
 Ogni riga offre le opzioni **Miniature film** e **Miniature serie TV**. Per ciascuna puoi scegliere **Verticali (locandine)** oppure **Orizzontali (16:9)**. Le scelte vengono salvate nel link. Le configurazioni senza preferenze usano miniature verticali. Per applicare nuove preferenze a un addon già installato, genera il nuovo manifest e sostituisci la precedente installazione in Nuvio/Stremio.
 
-Il formato orizzontale usa lo sfondo TMDB quando disponibile, altrimenti quello di Cinemeta, anche senza chiave TMDB. Se lo sfondo manca o il servizio non risponde, viene mantenuta la locandina disponibile nel formato scelto. L'addon comunica il formato tramite `posterShape`: le impostazioni di visualizzazione forzate dal client possono prevalere.
+Il formato verticale usa la locandina del risultato TMDB quando disponibile con la chiave configurata. La locandina di Refract serve come alternativa. Il formato orizzontale usa lo sfondo TMDB, con Cinemeta come alternativa anche senza chiave TMDB. Quando disponibile, l'addon invia anche il logo TMDB in italiano o senza lingua, che Nuvio può sovrapporre alla miniatura. Se lo sfondo manca o il servizio non risponde, viene mantenuta la locandina disponibile nel formato scelto. Le impostazioni di visualizzazione del client possono prevalere sul formato indicato dall'addon.
 
 L'aspetto della pagina riprende [DubbedAnimeFeed](https://github.com/DevGizmo86/DubbedAnimeFeed), esaminato al commit `b79ca5c`: pannello scuro sopra uno sfondo viola, installazione Stremio, copia manifest e firma/supporto DevGizmo. L'editor dinamico delle liste è nuovo.
 
