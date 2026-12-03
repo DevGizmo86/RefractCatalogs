@@ -1,6 +1,6 @@
 # RefractCatalogs
 
-Addon **Stremio / Nuvio** che trasforma le liste pubbliche di [Refract](https://getrefract.app/) in cataloghi di film e serie TV. Versione **0.2.5**.
+Addon **Stremio / Nuvio** che trasforma le liste pubbliche di [Refract](https://getrefract.app/) in cataloghi di film e serie TV. Versione **0.2.6**.
 
 ## Configurazione
 
@@ -60,7 +60,8 @@ L'addon espone solo `catalog`. Le schede complete e gli episodi sono forniti dag
 - Il servizio di autocompletamento IMDb è accessibile senza login ma non è un'API con contratto pubblico: eventuali cambiamenti richiederanno aggiornamenti. Cinemeta è l'alternativa e fornisce le schede.
 - Controlla che il numero di elementi estratti corrisponda a quello dichiarato dalla pagina: una lista troncata o una struttura cambiata produce un errore esplicito.
 - I titoli senza corrispondenza sicura vengono esclusi e il numero viene segnalato nei log. Non possono essere associati con certezza a fonti di riproduzione.
-- Pagine di **20 risultati**, ricerca interna, deduplica per tipo/IMDb, cache dei mapping e limite globale di otto richieste remote simultanee. Il resolver procede lungo la lista solo quanto serve per riempire la pagina; film e serie condividono i risultati risolti.
+- Pagine di **20 risultati**, deduplica per tipo e ID IMDb, cache dei mapping e limite globale di otto richieste remote simultanee. Il resolver procede lungo la lista solo quanto serve per riempire la pagina. Film e serie condividono i risultati risolti.
+- I cataloghi sono disponibili da sfogliare e sono esclusi dalla ricerca globale.
 - La prima lettura di un catalogo e le ricerche su liste grandi possono essere lente, soprattutto se la lista contiene pochi elementi del tipo richiesto. I mapping rimangono in memoria per sette giorni (30 minuti per titoli non risolti), fino al riavvio o all'espulsione dalla cache.
 - La cache è in memoria e limitata; questa prima versione non richiede un database.
 - Sono consentiti solo URL HTTPS del dominio esatto `getrefract.app` e del percorso `/list/...`; redirect remoti non vengono seguiti.
