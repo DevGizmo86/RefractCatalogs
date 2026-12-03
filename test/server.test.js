@@ -25,12 +25,18 @@ test('server: configurazione, riapertura, manifest catalog-only e catalogo', asy
   assert.deepEqual(manifest.catalogs.slice(0, 2).map(({ id, type, name }) => [id, type, name]), [
     ['refract-first-abc', 'movie', 'first-abc'], ['refract-first-abc', 'series', 'first-abc']
   ]);
+  for (const { extra } of manifest.catalogs) {
+    assert.deepEqual(extra, [{ name: 'skip', isRequired: false }]);
+  }
   const html = await (await fetch(origin + result.configurePath)).text();
   assert.ok(html.includes('\\u003c/script>')); assert.ok(!html.includes('<img src=x'));
   const catalog = await (await fetch(`${origin}/${token}/catalog/movie/refract-first-abc/skip=0.json`)).json();
   assert.equal(catalog.metas[0].id, 'tt1234567');
   assert.equal(usedKey, key);
   assert.ok(!JSON.stringify(catalog).includes(key));
+  const search = await fetch(`${origin}/${token}/catalog/movie/refract-first-abc/search=Film&skip=0.json`);
+  assert.equal(search.status, 200);
+  assert.deepEqual((await search.json()).metas, []);
   const emptySeries = await (await fetch(`${origin}/${token}/catalog/series/refract-first-abc.json`)).json();
   assert.deepEqual(emptySeries.metas, []);
   const legacyToken = Buffer.from(JSON.stringify({ v: 1, lists: [{ url: 'https://getrefract.app/list/first-abc', mode: 'series' }] })).toString('base64url');

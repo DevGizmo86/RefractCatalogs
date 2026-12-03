@@ -111,7 +111,7 @@ test('riconosce il titolo britannico di Harry Potter con l’identificativo IMDb
   assert.equal(pickMatch({ ...item, year: 1999 }, [candidate]), null);
   assert.equal(pickMatch(item, [{ ...candidate, id: 'tt1234567' }]), null);
 });
-test('lista mista: separazione, ordine, paginazione, ricerca, deduplica ed esclusione dei non risolti', async () => {
+test('lista mista: separazione, ordine, paginazione, deduplica ed esclusione dei non risolti', async () => {
   const items = Array.from({ length: 51 }, (_, i) => ({ title: `Title ${i}`, year: 2000, n: i }));
   items.push({ title: 'Duplicate', n: 2 }, { title: 'Missing', n: -1 });
   const refract = { getList: async () => ({ slug: 'mixed-abc', name: 'Mixed', count: items.length, items }) };
@@ -127,7 +127,7 @@ test('lista mista: separazione, ordine, paginazione, ricerca, deduplica ed esclu
   const next = await catalogs.page(config, 'movie', 'refract-mixed-abc', { skip: 20 });
   assert.equal(next.metas.length, 6); assert.equal(next.metas[0].id, 'tt40'); assert.equal(next.diagnostics.unmatched, 1);
   const oldCalls = calls;
-  assert.equal((await catalogs.page(config, 'series', 'refract-mixed-abc', { search: 'Title 49' })).metas[0].id, 'tt49');
+  assert.equal((await catalogs.page(config, 'series', 'refract-mixed-abc', { skip: 20 })).metas.at(-1).id, 'tt49');
   assert.equal(calls, oldCalls);
   assert.equal((await catalogs.page(config, 'series', 'missing')).metas.length, 0);
   await assert.rejects(catalogs.page(config, 'movie', 'refract-mixed-abc', { skip: -1 }));
