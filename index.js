@@ -19,7 +19,15 @@ function createApp({ refract = createRefractService(), resolver = createResolver
   });
   app.use(express.json({ limit: '32kb' }));
   app.use('/assets', express.static(path.join(__dirname, 'public')));
-  const origin = req => publicUrl ? publicUrl.replace(/\/$/, '') : `${req.protocol}://${req.get('host')}`;
+  function origin(req) {
+    if (publicUrl) return publicUrl.replace(/\/$/, '');
+    const host = req.get('host');
+    // BeamUp's proxy uses the internal app name as the upstream Host header.
+    if (/^[a-f0-9]{12}-[a-z0-9][a-z0-9-]{0,49}$/i.test(host)) {
+      return `https://${host}.baby-beamup.club`;
+    }
+    return `${req.protocol}://${host}`;
+  }
   const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res)).catch(next);
   function sendConfig(req, res, config = null) {
     const bootstrap = JSON.stringify(config).replace(/</g, '\\u003c');

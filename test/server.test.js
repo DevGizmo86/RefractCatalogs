@@ -1,5 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
+const { once } = require('node:events');
+const { json } = require('node:stream/consumers');
 const sharp = require('sharp');
 const { createApp } = require('../index');
 const { decodeConfig, encodeConfig } = require('../lib/config');
@@ -90,6 +93,14 @@ test('griglia orizzontale: serve il logo nella miniatura e conserva l’artwork 
   assert.equal(preview.posterShape, 'landscape');
   assert.equal(Object.hasOwn(preview, 'landscapePoster'), false);
   assert.deepEqual(requested, []);
+
+  const internalHost = '0123456789ab-refractcatalogs';
+  const proxied = http.get(`${origin}/${token}/catalog/movie/refract-holiday-cheer-1hdvv.json`, {
+    headers: { Host: internalHost }
+  });
+  const [response] = await once(proxied, 'response');
+  const { metas: [beamUpPreview] } = await json(response);
+  assert.equal(beamUpPreview.poster, preview.poster.replace(origin, `https://${internalHost}.baby-beamup.club`));
 
   const fallback = await fetch(preview.poster, { redirect: 'manual' });
   assert.equal(fallback.status, 302);
