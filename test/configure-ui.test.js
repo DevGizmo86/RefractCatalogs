@@ -36,8 +36,8 @@ test('editor: aggiunge righe, riordina su/giù, elimina, genera e ripristina dal
   assert.ok(document.querySelector('.row-heading').textContent.includes('Prima lista'));
   document.querySelector('[aria-label="Elimina Prima lista"]').click();
   assert.equal(document.querySelectorAll('.list-row').length, 1);
-  document.querySelector('select').value = 'movie'; document.querySelector('select').dispatchEvent(new dom.window.Event('change'));
-  assert.equal(document.querySelector('select[id^="shape-series-"]'), null);
+  assert.equal(document.querySelector('select[id^="type-"]'), null);
+  assert.equal(document.querySelector('select[id^="shape-series-"]').value, 'poster');
   const shape = document.querySelector('select[id^="shape-movie-"]');
   shape.value = 'landscape'; shape.dispatchEvent(new dom.window.Event('change'));
   const keyInput = document.getElementById('tmdb-key');
@@ -47,12 +47,14 @@ test('editor: aggiunge righe, riordina su/giù, elimina, genera e ripristina dal
   const manifest = document.getElementById('manifest-url').value;
   const config = decodeConfig(new URL(manifest).pathname.split('/')[1]);
   assert.equal(config.tmdbKey, 'a'.repeat(32));
-  assert.equal(config.lists[0].url, 'https://getrefract.app/list/second-abc'); assert.equal(config.lists[0].mode, 'movie');
+  assert.equal(config.lists[0].url, 'https://getrefract.app/list/second-abc');
+  assert.equal(config.lists[0].mode, undefined);
   assert.deepEqual(config.lists[0].posterShapes, { movie: 'landscape', series: 'poster' });
   assert.ok(document.getElementById('installLink').href.startsWith('stremio://'));
   const restored = await JSDOM.fromURL(origin + document.getElementById('edit-link').getAttribute('href'), options); t.after(() => restored.window.close());
   await new Promise(resolve => restored.window.addEventListener('load', resolve));
-  assert.equal(restored.window.document.querySelectorAll('.list-row').length, 1); assert.equal(restored.window.document.querySelector('select').value, 'movie');
+  assert.equal(restored.window.document.querySelectorAll('.list-row').length, 1);
+  assert.equal(restored.window.document.querySelector('select[id^="shape-series-"]').value, 'poster');
   assert.equal(restored.window.document.getElementById('tmdb-key').value, 'a'.repeat(32));
   assert.equal(restored.window.document.querySelector('select[id^="shape-movie-"]').value, 'landscape');
   keyInput.value = ''; keyInput.dispatchEvent(new dom.window.Event('input'));

@@ -1,16 +1,16 @@
 # RefractCatalogs
 
-Addon **Stremio / Nuvio** che trasforma le liste pubbliche di [Refract](https://getrefract.app/) in cataloghi di film e serie TV. Versione: **0.2.4**.
+Addon **Stremio / Nuvio** che trasforma le liste pubbliche di [Refract](https://getrefract.app/) in cataloghi di film e serie TV. Versione **0.2.5**.
 
 ## Configurazione
 
 1. Apri `/configure` dopo aver avviato il server.
 2. Incolla un link pubblico Refract e premi **Aggiungi lista**: viene creata una nuova riga e verificata la lista.
-3. Aggiungi altre liste (massimo 30). Ogni riga offre un nome opzionale, la scelta **Film e serie TV / Solo film / Solo serie TV**, pulsanti **↑ / ↓** e **×** per eliminare la riga.
+3. Aggiungi altre liste (massimo 30). Ogni riga offre un nome opzionale, pulsanti **↑ / ↓** per spostarla e **×** per eliminarla.
 4. Facoltativamente, inserisci la tua **chiave TMDB API v3** nel campo dedicato. Ha priorità sulla chiave del server e viene ripristinata riaprendo la configurazione. Premi **Genera cataloghi**. Usa **Installa su Stremio** oppure **Copia link manifest per Nuvio** e incollalo nella gestione Addon di Nuvio.
 5. Il link **Riapri questa configurazione** ripristina tutte le righe nel loro ordine. Anche il pulsante Configura dell'addon apre `/<config>/configure`. Usa **Copia link configurazione** e conserva il link o aggiungilo ai preferiti per recuperarla su qualsiasi dispositivo. Dopo ogni modifica conserva il nuovo link.
 
-Ogni riga offre **Miniature film** e/o **Miniature serie TV**, in base ai contenuti selezionati: scegli **Verticali (locandine)** oppure **Orizzontali (16:9)**. Una lista mista consente scelte indipendenti per i due cataloghi. L'impostazione viene salvata nel link e ripristinata riaprendolo; i vecchi link restano verticali. Per applicare una modifica a un addon già installato, genera il nuovo manifest e sostituisci la precedente installazione in Nuvio/Stremio.
+Ogni riga offre le opzioni **Miniature film** e **Miniature serie TV**. Per ciascuna puoi scegliere **Verticali (locandine)** oppure **Orizzontali (16:9)**. Le scelte vengono salvate nel link. Le configurazioni senza preferenze usano miniature verticali. Per applicare nuove preferenze a un addon già installato, genera il nuovo manifest e sostituisci la precedente installazione in Nuvio/Stremio.
 
 Il formato orizzontale usa lo sfondo TMDB quando disponibile, altrimenti quello di Cinemeta, anche senza chiave TMDB. Se lo sfondo manca o il servizio non risponde, viene mantenuta la locandina disponibile nel formato scelto. L'addon comunica il formato tramite `posterShape`: le impostazioni di visualizzazione forzate dal client possono prevalere.
 
@@ -18,20 +18,15 @@ L'aspetto della pagina riprende [DubbedAnimeFeed](https://github.com/DevGizmo86/
 
 ### Liste miste
 
-La pagina pubblica Refract restituisce titolo, anno e locandina per ogni elemento, ma attualmente **non specifica il tipo né gli ID IMDb/TMDB**. L'addon identifica i titoli tramite l'autocompletamento pubblico IMDb, con Cinemeta come alternativa, e distingue il tipo dalla corrispondenza ottenuta. Una riga impostata su **Film e serie TV** espone due cataloghi consecutivi:
-
-- `Nome lista · Film`
-- `Nome lista · Serie TV`
-
-Questo mantiene cataloghi omogenei compatibili con entrambe le app. L'ordine relativo dei film e delle serie segue quello della lista Refract. Se una lista contiene solo film, scegliere **Solo film** evita un catalogo serie vuoto e la scansione dell'intera lista per trovare eventuali serie.
+La pagina pubblica Refract restituisce titolo, anno e locandina per ogni elemento. L'addon identifica i titoli tramite l'autocompletamento pubblico IMDb, con Cinemeta come alternativa, e distingue il tipo dalla corrispondenza ottenuta. Per ogni lista pubblica automaticamente un catalogo di tipo `movie` e uno di tipo `series`, entrambi con lo stesso nome. Nuvio aggiunge l'etichetta del tipo e nella home mostra solo i cataloghi con titoli. L'ordine relativo dei film e delle serie segue quello della lista Refract.
 
 La separazione delle liste miste è coperta da test con dati controllati; i link pubblici usati nella verifica live iniziale contengono film. Non è stata ancora verificata una lista pubblica Refract realmente mista. L'addon supporta entrambi i tipi, ma un titolo ambiguo o non presente nei metadati può essere escluso.
 
 ### Aggiornamenti
 
 - **Aggiunte/rimozioni di titoli nella stessa lista**: recepite alla scadenza della cache di 30 minuti, oltre all'eventuale cache del client.
-- **Aggiunte/rimozioni/riordino di liste o modifica dei tipi**: genera un nuovo link e aggiorna/reinstalla l'addon. L'ordine del manifest segue quello delle righe; l'ordinamento globale della home dipende anche dal client.
-- La configurazione è contenuta nel link (Base64URL, **non cifrata**): include link pubblici, modalità, nomi e, se inserita, la chiave TMDB personale. **Non condividere i link del manifest o di configurazione che contengono la tua chiave**. Anche server e client che gestiscono il link possono leggerla.
+- **Aggiunte, rimozioni o riordino di liste**. Genera un nuovo link e aggiorna l'addon. L'ordine del manifest segue quello delle righe. L'ordinamento globale della home dipende anche dal client.
+- La configurazione nel link include URL pubblici, nomi, preferenze per le miniature e l'eventuale chiave TMDB personale. Il link è codificato in Base64URL senza cifratura. **Non condividere i link del manifest o di configurazione che contengono la tua chiave**. Anche server e client che gestiscono il link possono leggerla.
 - La scoperta automatica delle liste tramite username non è inclusa in questa versione.
 
 ## Avvio

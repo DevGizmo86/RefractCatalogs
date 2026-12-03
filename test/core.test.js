@@ -9,8 +9,8 @@ function fixture(items, count = items.length) {
   return `<span class="badge">Public List</span><h1>Film &amp; serie 🎥</h1><p class="desc">Una lista mista</p><div class="meta"><span>by DevGizmo</span><span>${count} titles</span></div><div class="grid">${items.map(item => `<div class="item"><div class="poster-wrap"><img src="https://image.tmdb.org/t/p/w500/${item.title}.jpg"></div><div class="item-title">${item.title}</div><div class="item-year">${item.year}</div></div>`).join('')}</div>`;
 }
 const url = 'https://getrefract.app/list/mixed-abc';
-test('configurazione Unicode: ordine, modalità e nomi sopravvivono al round trip', () => {
-  const config = normalizeConfig({ lists: [{ url, mode: 'both', name: 'Film 🎥 & Serie' }, { url: 'https://getrefract.app/list/second-abc?share=1', mode: 'series' }] });
+test('configurazione Unicode: ordine e nomi sopravvivono al round trip', () => {
+  const config = normalizeConfig({ lists: [{ url, name: 'Film 🎥 & Serie' }, { url: 'https://getrefract.app/list/second-abc?share=1' }] });
   assert.deepEqual(decodeConfig(encodeConfig(config)), config);
   assert.equal(config.lists[1].url, 'https://getrefract.app/list/second-abc');
 });
@@ -36,7 +36,7 @@ test('miniature: immagini orizzontali senza contaminare cataloghi verticali o al
     resolve: async item => ({ id: item.type === 'movie' ? 'tt1' : 'tt2', type: item.type, name: item.title, poster: 'vertical.jpg' }),
     getMeta: async () => { lookups++; return { background: 'horizontal.jpg' }; }
   });
-  const config = normalizeConfig({ lists: [{ url, mode: 'both', posterShapes: { movie: 'landscape', series: 'poster' } }, { url: secondUrl, mode: 'movie' }] });
+  const config = normalizeConfig({ lists: [{ url, posterShapes: { movie: 'landscape', series: 'poster' } }, { url: secondUrl }] });
   const movies = await service.page(config, 'movie', 'refract-mixed-abc');
   assert.equal(movies.metas[0].poster, 'horizontal.jpg'); assert.equal(movies.metas[0].posterShape, 'landscape');
   const series = await service.page(config, 'series', 'refract-mixed-abc');
@@ -100,6 +100,17 @@ test('IMDb distingue film e serie, ignorando persone ed episodi', async () => {
   assert.equal((await resolver.resolve({ title: 'Breaking Bad', year: 2008 })).type, 'series');
   assert.equal((await resolver.resolve({ title: 'The Conjuring', year: 2013 })).type, 'movie');
 });
+test('riconosce il titolo britannico di Harry Potter con l’identificativo IMDb e l’anno corretti', async () => {
+  const item = { title: "Harry Potter and the Philosopher's Stone", year: 2001 };
+  const movie = { id: 'tt0241527', l: "Harry Potter and the Sorcerer's Stone", y: 2001, qid: 'movie' };
+  const earlierVideo = { id: 'tt16759008', l: item.title, y: 1999, qid: 'video' };
+  const resolver = createResolver({ tmdbKey: '', getJson: async () => ({ d: [earlierVideo, movie] }) });
+  assert.equal((await resolver.resolve(item)).id, 'tt0241527');
+  const candidate = { id: movie.id, name: movie.l, type: 'movie', releaseInfo: String(movie.y) };
+  assert.equal(pickMatch(item, [candidate]).id, 'tt0241527');
+  assert.equal(pickMatch({ ...item, year: 1999 }, [candidate]), null);
+  assert.equal(pickMatch(item, [{ ...candidate, id: 'tt1234567' }]), null);
+});
 test('lista mista: separazione, ordine, paginazione, ricerca, deduplica ed esclusione dei non risolti', async () => {
   const items = Array.from({ length: 51 }, (_, i) => ({ title: `Title ${i}`, year: 2000, n: i }));
   items.push({ title: 'Duplicate', n: 2 }, { title: 'Missing', n: -1 });
@@ -107,9 +118,9 @@ test('lista mista: separazione, ordine, paginazione, ricerca, deduplica ed esclu
   let calls = 0;
   const resolver = { resolve: async item => { calls++; return item.n < 0 ? null : { id: `tt${item.n}`, type: item.n % 2 ? 'series' : 'movie', name: `Title ${item.n}`, poster: 'poster' }; } };
   const catalogs = createCatalogService(refract, resolver);
-  const config = normalizeConfig({ lists: [{ url, mode: 'both' }, { url: 'https://getrefract.app/list/second-abc', mode: 'movie', name: 'Second' }] });
+  const config = normalizeConfig({ lists: [{ url }, { url: 'https://getrefract.app/list/second-abc', name: 'Second' }] });
   const manifest = await catalogs.manifest(config, 'https://example.org');
-  assert.deepEqual(manifest.catalogs.map(catalog => [catalog.name, catalog.type]), [['Mixed · Film', 'movie'], ['Mixed · Serie TV', 'series'], ['Second', 'movie']]);
+  assert.deepEqual(manifest.catalogs.map(catalog => [catalog.name, catalog.type]), [['Mixed', 'movie'], ['Mixed', 'series'], ['Second', 'movie'], ['Second', 'series']]);
   const [movies, series] = await Promise.all([catalogs.page(config, 'movie', 'refract-mixed-abc'), catalogs.page(config, 'series', 'refract-mixed-abc')]);
   assert.equal(movies.metas.length, 20); assert.equal(series.metas.length, 20);
   assert.equal(movies.metas[1].id, 'tt2'); assert.equal(series.metas[0].id, 'tt1');
@@ -124,7 +135,7 @@ test('lista mista: separazione, ordine, paginazione, ricerca, deduplica ed esclu
 test('catalogo non perde elementi dopo un errore temporaneo in un batch', async () => {
   let fail = true;
   const service = createCatalogService({ getList: async () => ({ slug: 'mixed-abc', count: 2, items: [{ title: 'A' }, { title: 'B' }] }) }, { resolve: async item => { if (fail && item.title === 'B') throw new Error('offline'); return { id: `tt${item.title}`, type: 'movie', name: item.title }; } });
-  const config = normalizeConfig({ lists: [{ url, mode: 'movie' }] });
+  const config = normalizeConfig({ lists: [{ url }] });
   await assert.rejects(service.page(config, 'movie', 'refract-mixed-abc'), /offline/);
   fail = false;
   assert.equal((await service.page(config, 'movie', 'refract-mixed-abc')).metas.length, 2);
@@ -176,7 +187,7 @@ test('cache cataloghi separata per chiave e chiave propagata al resolver', async
   const service = createCatalogService({ getList: async () => ({ slug: 'mixed-abc', count: 1, items: [{ title: 'Film' }] }) }, {
     resolve: async (_item, options) => { calls++; return { id: 'tt123', type: 'movie', name: options.tmdbKey || 'Default' }; }
   });
-  const page = tmdbKey => service.page({ lists: [{ url, mode: 'movie' }], tmdbKey }, 'movie', 'refract-mixed-abc');
+  const page = tmdbKey => service.page({ lists: [{ url }], tmdbKey }, 'movie', 'refract-mixed-abc');
   assert.equal((await page('one')).metas[0].name, 'one');
   assert.equal((await page('two')).metas[0].name, 'two');
   assert.equal((await page()).metas[0].name, 'Default');
