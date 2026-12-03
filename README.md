@@ -14,6 +14,8 @@ Ogni riga offre le opzioni **Miniature film** e **Miniature serie TV**. Per cias
 
 Il formato verticale usa la locandina del risultato TMDB quando disponibile con la chiave configurata. La locandina di Refract serve come alternativa. Il formato orizzontale usa lo sfondo TMDB, con Cinemeta come alternativa anche senza chiave TMDB. Per il logo da sovrapporre alla miniatura, l'addon sceglie in ordine quello italiano, quello senza lingua e quello inglese da TMDB, poi prova il logo Cinemeta dello stesso ID IMDb. In assenza di un logo adatto, Nuvio può mostrare il titolo come testo. Se lo sfondo manca o il servizio non risponde, viene mantenuta la locandina disponibile nel formato scelto. Le impostazioni di visualizzazione del client possono prevalere sul formato indicato dall'addon.
 
+La griglia di Nuvio Mobile legge soltanto l'immagine in `poster`. Per le miniature orizzontali con sfondo e logo disponibili, l'addon genera questa immagine con il logo già sovrapposto. La Home può continuare a usare i campi separati `background` e `logo`.
+
 L'aspetto della pagina riprende [DubbedAnimeFeed](https://github.com/DevGizmo86/DubbedAnimeFeed), esaminato al commit `b79ca5c`: pannello scuro sopra uno sfondo viola, installazione Stremio, copia manifest e firma/supporto DevGizmo. L'editor dinamico delle liste è nuovo.
 
 ### Liste miste

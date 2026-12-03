@@ -5,7 +5,8 @@ const { normalizeConfig, encodeConfig, decodeConfig } = require('./lib/config');
 const { createRefractService } = require('./lib/refract');
 const { createResolver } = require('./lib/resolver');
 const { createCatalogService, baseManifest } = require('./lib/catalog');
-function createApp({ refract = createRefractService(), resolver = createResolver(), publicUrl = process.env.PUBLIC_URL } = {}) {
+const { createArtworkService } = require('./lib/artwork');
+function createApp({ refract = createRefractService(), resolver = createResolver(), getPoster = createArtworkService(), publicUrl = process.env.PUBLIC_URL } = {}) {
   const app = express();
   const catalog = createCatalogService(refract, resolver);
   const template = fs.readFileSync(path.join(__dirname, 'public/configure.html'), 'utf8');
@@ -28,6 +29,12 @@ function createApp({ refract = createRefractService(), resolver = createResolver
   app.get('/', (_req, res) => res.redirect('/configure'));
   app.get('/configure', (req, res) => sendConfig(req, res));
   app.get('/health', (_req, res) => res.json({ status: 'ok', version: require('./package.json').version }));
+  app.get('/artwork/landscape/:token.jpg', asyncRoute(async (req, res) => {
+    const poster = await getPoster(req.params.token);
+    if (!poster) return res.sendStatus(404);
+    if (!poster.image) return res.set('Cache-Control', 'no-store').redirect(poster.background);
+    res.set('Cache-Control', 'public, max-age=3600').type('jpg').send(poster.image);
+  }));
   app.get('/manifest.json', (req, res) => res.json(baseManifest(origin(req))));
   app.post('/api/inspect', asyncRoute(async (req, res) => {
     // Validating here restricts all external requests to public Refract list URLs.
@@ -49,7 +56,7 @@ function createApp({ refract = createRefractService(), resolver = createResolver
   }));
   app.get(['/:config/catalog/:type/:id.json', '/:config/catalog/:type/:id/:extra.json'], asyncRoute(async (req, res) => {
     const params = Object.fromEntries(new URLSearchParams(req.params.extra || ''));
-    const result = await catalog.page(decodeConfig(req.params.config), req.params.type, req.params.id, params);
+    const result = await catalog.page(decodeConfig(req.params.config), req.params.type, req.params.id, params, origin(req));
     if (result.diagnostics?.unmatched) console.warn(`RefractCatalogs: ${result.diagnostics.unmatched} titoli senza corrispondenza (${req.params.id}).`);
     res.set('Cache-Control', 'public, max-age=1800').json({ metas: result.metas, cacheMaxAge: result.cacheMaxAge });
   }));
