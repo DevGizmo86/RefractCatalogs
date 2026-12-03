@@ -50,13 +50,42 @@ test('miniature: immagini orizzontali senza contaminare cataloghi verticali o al
 });
 test('miniature: preferisce sfondo TMDB e mantiene la locandina se Cinemeta fallisce', async () => {
   let lookups = 0;
-  const service = createCatalogService({ getList: async () => ({ slug: 'mixed-abc', count: 2, items: [{ title: 'Film', background: 'tmdb.jpg' }, { title: 'Altro' }] }) }, {
-    resolve: async item => ({ id: item.title === 'Film' ? 'tt1' : 'tt2', type: 'movie', name: item.title, poster: 'vertical.jpg', background: item.background }),
+  const service = createCatalogService({ getList: async () => ({ slug: 'mixed-abc', count: 2, items: [{ title: 'Film', background: 'tmdb.jpg', logo: 'tmdb.png' }, { title: 'Altro' }] }) }, {
+    resolve: async item => ({ id: item.title === 'Film' ? 'tt1' : 'tt2', type: 'movie', name: item.title, poster: 'vertical.jpg', background: item.background, logo: item.logo }),
     getMeta: async () => { lookups++; throw new Error('offline'); }
   });
   const page = await service.page(normalizeConfig({ lists: [{ url, mode: 'movie', posterShapes: { movie: 'landscape' } }] }), 'movie', 'refract-mixed-abc');
-  assert.deepEqual(page.metas.map(meta => [meta.poster, meta.posterShape]), [['tmdb.jpg', 'landscape'], ['vertical.jpg', 'landscape']]);
+  assert.deepEqual(page.metas.map(meta => [meta.poster, meta.posterShape, meta.logo]), [
+    ['tmdb.jpg', 'landscape', 'tmdb.png'], ['vertical.jpg', 'landscape', undefined]
+  ]);
   assert.equal(lookups, 1);
+});
+test('miniature: recupera il logo di Krampus da Cinemeta quando manca quello TMDB', async () => {
+  const item = { title: 'Krampus', year: 2015 };
+  const logo = 'https://images.metahub.space/logo/medium/tt3850590/img';
+  const background = 'https://image.tmdb.org/t/p/w780/tmdb-background.jpg';
+  const resolver = createResolver({ tmdbKey: 'test', getJson: async url => {
+    switch (new URL(url).pathname) {
+      case '/3/search/multi':
+        return { results: [{ id: 287903, media_type: 'movie', title: item.title, release_date: '2015-12-04' }] };
+      case '/3/movie/287903':
+        return { imdb_id: 'tt3850590', backdrop_path: '/tmdb-background.jpg', images: { logos: [] } };
+      case '/meta/movie/tt3850590.json':
+        return { meta: { id: 'tt3850590', type: 'movie', logo, background: 'cinemeta.jpg' } };
+      default:
+        assert.fail(`Richiesta inattesa: ${new URL(url).pathname}`);
+    }
+  } });
+  const service = createCatalogService({ getList: async () => ({ slug: 'mixed-abc', count: 1, items: [item] }) }, resolver);
+  const config = normalizeConfig({ lists: [{ url, posterShapes: { movie: 'landscape' } }] });
+  const { metas: [preview] } = await service.page(config, 'movie', 'refract-mixed-abc');
+  assert.equal(preview.id, 'tt3850590');
+  assert.equal(preview.logo, logo);
+  assert.equal(preview.poster, background);
+  assert.equal(preview.background, background);
+  assert.equal(Object.hasOwn(preview, 'landscapePoster'), false);
+  const { metas: [vertical] } = await service.page(normalizeConfig({ lists: [{ url }] }), 'movie', 'refract-mixed-abc');
+  assert.equal(vertical.logo, undefined);
 });
 test('parser legge liste miste e tutti i 250 elementi, controllando il conteggio', () => {
   const items = Array.from({ length: 250 }, (_, i) => ({ title: `Title ${i}`, year: 2000 + i % 20 }));
