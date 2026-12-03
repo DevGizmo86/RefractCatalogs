@@ -1,6 +1,6 @@
 {
   "name": "refract-catalogs",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "description": "Cataloghi Stremio e Nuvio dalle liste pubbliche Refract",
   "main": "index.js",
   "scripts": {
@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "cheerio": "1.1.2",
-    "express": "4.22.2"
+    "express": "4.22.2",
+    "sharp": "0.34.5"
   },
   "engines": {
     "node": ">=22.9.0"
