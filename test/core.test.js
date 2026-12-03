@@ -39,7 +39,8 @@ test('miniature: immagini orizzontali senza contaminare cataloghi verticali o al
   const config = normalizeConfig({ lists: [{ url, posterShapes: { movie: 'landscape', series: 'poster' } }, { url: secondUrl }] });
   const movies = await service.page(config, 'movie', 'refract-mixed-abc');
   assert.equal(movies.metas[0].poster, 'horizontal.jpg'); assert.equal(movies.metas[0].posterShape, 'landscape');
-  assert.equal(movies.metas[0].landscapePoster, 'horizontal.jpg');
+  assert.equal(movies.metas[0].background, 'horizontal.jpg');
+  assert.equal(Object.hasOwn(movies.metas[0], 'landscapePoster'), false);
   const series = await service.page(config, 'series', 'refract-mixed-abc');
   assert.equal(series.metas[0].poster, 'vertical.jpg'); assert.equal(series.metas[0].posterShape, 'poster');
   const vertical = await service.page(normalizeConfig({ lists: [{ url, mode: 'both' }] }), 'movie', 'refract-mixed-abc');
@@ -116,7 +117,8 @@ test('TMDB verifica la corrispondenza e restituisce il logo italiano e lo sfondo
   const { metas: [preview] } = await catalogs.page(config, 'series', 'refract-mixed-abc');
   assert.equal(preview.posterShape, 'landscape');
   assert.equal(preview.poster, value.background);
-  assert.equal(preview.landscapePoster, value.background);
+  assert.equal(preview.background, value.background);
+  assert.equal(Object.hasOwn(preview, 'landscapePoster'), false);
   assert.equal(preview.logo, value.logo);
 });
 test('IMDb distingue film e serie, ignorando persone ed episodi', async () => {
